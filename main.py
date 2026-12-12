@@ -1,4 +1,6 @@
+from __future__ import annotations
 import random
+from dataclasses import field
 
 from world import Position,init_sim
 from pydantic.dataclasses import dataclass 
@@ -7,6 +9,7 @@ from typing import Annotated
 import math
 import time
 from camera import get_target_rotation, rotate_to
+
 # set up enviroment
 controller = init_sim(width=1280,height=720)
 m = controller.initialization_parameters['gridSize']
@@ -30,10 +33,12 @@ def successors(position: Position, m: float, reachable_positions: set[Position])
     return neighbours
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=False)
 class AgentState():
     position: Position
     rotation: Annotated[float, Field(ge=0, lt=360)]
+    parent: AgentState | None = None
+    children: list[AgentState] = field(default_factory=list)
 
 # def dfs()
 # grab all possible positions with BFS
@@ -59,30 +64,64 @@ def rotate_to_successor(current_position: Position, successor_position: Position
 def goal_test(visited: set[Position], reachable_positions: set[Position]) -> bool:
     return visited == reachable_positions
 
-def dfs(start: AgentState, reachable: set[Position], m: float) -> None:
-    start_pos: Position = start.position
+# helper function that rebuilds the solution path for the agent to move in the simulation
+def rebuild_solution(current: AgentState | None) -> list[Position]:
+    path: list[Position] = []
+    while current is not None:
+        path.append(current.position)
+        current = current.parent
+    path.reverse()
+    return path
 
-    # list based stack
-    frontier: list[Position] = []
-    frontier.append(start_pos)
+# preorder traversal to reconstruct full path solution
+def preorder_reconstruct(start: AgentState) -> list[Position]:
+    path: list[Position] = [start.position]
+    def preorder(node: AgentState):
+        for child in node.children:
+            path.append(child.position)
+            preorder(child)
+            path.append(node.position)
+    preorder(start)
+    return path
 
 
-    visited: set[Position] = set([start_pos])
+def dfs(start: AgentState,reachable: set[Position],m: float) -> AgentState | None:
+    frontier: list[AgentState] = [start]
+    visited: set[Position] = {start.position}
 
     while frontier:
-        current_pos = frontier.pop()
-
-        # successor generation
-        for successor in successors(current_pos, m, reachable):
+        current = frontier.pop()
+        
+        for successor in successors(current.position, m, reachable):
             if successor not in visited:
+                child = AgentState(
+                    position=successor, 
+                    rotation=get_target_rotation(
+                        current.position,
+                        successor),
+                    parent=current
+                )
+
+                # establish tree relationships
+                current.children.append(child)
+
                 visited.add(successor)
-                frontier.append(successor)
+                frontier.append(child)
 
-        if goal_test(visited, reachable):
-            print(f"Visited all {len(visited)} possible positions")
-            return
+    if goal_test(visited, reachable):
+        print(f"Visited all {len(visited)} possible positions")
+        return start
 
-dfs(AgentState(start_pos, start_rot), reachable, m)
+    return None
+
+
+start_state = AgentState(start_pos, start_rot)
+root = dfs(start_state, reachable, m)
+if root is not None:
+    path = preorder_reconstruct(root)
+    print(f"Traversal length: {len(path)}")
+    for i, position in enumerate(path, start=1):
+        print(f"{i}: {position}")
 
 while True:
     time.sleep(1)
