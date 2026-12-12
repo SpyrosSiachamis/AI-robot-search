@@ -8,7 +8,9 @@ from pydantic import Field
 from typing import Annotated
 import math
 import time
-from camera import get_target_rotation, rotate_to
+from camera import get_target_rotation, rotate_to, update_follow_camera, show_third_person
+
+from movement import move_smooth, move_to
 
 # set up enviroment
 controller = init_sim(width=1280,height=720)
@@ -52,6 +54,7 @@ reachable: set[Position] = {
 }
 
 start_pos = Position(agent['position']['x'], agent['position']['z'])
+assert controller.last_event is not None
 start_rot = controller.last_event.metadata["agent"]["rotation"]["y"]
 
 print("Initial rotation:", start_rot)
@@ -115,13 +118,25 @@ def dfs(start: AgentState,reachable: set[Position],m: float) -> AgentState | Non
     return None
 
 
+
 start_state = AgentState(start_pos, start_rot)
 root = dfs(start_state, reachable, m)
 if root is not None:
     path = preorder_reconstruct(root)
-    print(f"Traversal length: {len(path)}")
-    for i, position in enumerate(path, start=1):
-        print(f"{i}: {position}")
 
-while True:
-    time.sleep(1)
+#simulation
+for i, position in enumerate(path[1:], start=1):
+
+    success = move_to(
+        target=position,
+        controller=controller,
+        steps=5
+    )
+    update_follow_camera(controller)
+    show_third_person(controller)
+    
+    if not success:
+        print(f"Movement failed at step {i}: {position}")
+        break
+
+    print(f"Completed {i}/{len(path)-1}")
