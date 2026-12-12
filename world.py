@@ -1,7 +1,7 @@
 from typing import NamedTuple
 from ai2thor.controller import Controller
 
-def init_sim():
+def init_sim(width: int, height: int):
     controller = Controller(
         agentMode="default",
         scene="FloorPlan212",
@@ -11,8 +11,8 @@ def init_sim():
         snapToGrid=True,
         rotateStepDegrees=90,
 
-        width=720,
-        height=720,
+        width=width,
+        height=height,
         fieldOfView=90
     )
     return controller
@@ -20,4 +20,4 @@ def init_sim():
 # position class
 class Position(NamedTuple):
     x: float
-    y: float
+    z: float
