@@ -1,0 +1,3 @@
+ai2thor
+pydantic
+opencv-python
