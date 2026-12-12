@@ -6,7 +6,7 @@ from camera import get_target_rotation, rotate_to, update_follow_camera, show_th
 from movement import move_smooth, move_to
 from search_algorithms.dfs import dfs, AgentState
 # set up enviroment
-controller = init_sim(width=1280,height=720)
+controller = init_sim(width=720,height=480)
 m = controller.initialization_parameters['gridSize']
 last_event = controller.last_event
 if last_event is None or not last_event.metadata:
